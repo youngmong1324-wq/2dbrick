@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090a19">
+  <title>네뷸라 패트롤</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="game.js"></script>
+</head>
+<body>
+<main>
+  <header><strong>✦ NEBULA PATROL</strong><button id="pause" disabled>일시정지</button></header>
+  <div class="hud">
+    <div>점수 <b id="score">000000</b></div>
+    <div>최고 <b id="best">000000</b></div>
+    <div>웨이브 <b id="wave">01</b></div>
+    <div>기체 <b id="lives">3</b></div>
+  </div>
+  <section class="arena" aria-label="게임 화면">
+    <canvas width="560" height="580" aria-label="네뷸라 패트롤 전장"></canvas>
+    <div id="panel">
+      <div class="emblem" aria-hidden="true">✧</div>
+      <h1 id="title">네뷸라<br>패트롤</h1>
+      <p id="message">적 편대를 격파하고 다음 웨이브로 진격하세요.</p>
+      <button id="start">출격하기 <span aria-hidden="true">↗</span></button>
+    </div>
+  </section>
+  <div class="controls" aria-label="게임 조작">
+    <button data-key="ArrowLeft" aria-label="왼쪽 이동">←</button>
+    <button data-key="ArrowRight" aria-label="오른쪽 이동">→</button>
+    <button data-key="Space">발사</button>
+  </div>
+  <footer>이동 ← → / A D · 발사 Space · 일시정지 P</footer>
+</main>
+</body>
+</html>
