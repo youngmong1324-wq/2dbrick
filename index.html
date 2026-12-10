@@ -129,6 +129,8 @@
     }
     .number { margin: 0; color: #edf2f0; font: 24px/1 var(--pixel); letter-spacing: 1px; }
     .best .number { color: #f4d591; }
+    .wave .number { color: #bfacf0; }
+    #lifeCount { color: #ffa4b6; font: bold 14px/1 var(--mono); }
     .trophy { width: 11px; height: 10px; color: #e3bd75; }
     .divider { width: 1px; height: 28px; background: #3b4154; flex: none; }
     .lives { margin-left: auto; }
@@ -159,8 +161,29 @@
       text-align: center;
     }
     .overlay[hidden], [hidden] { display: none !important; }
-    .field[data-state="over"] .overlay, .field[data-state="won"] .overlay,
+    .field[data-state="over"] .overlay,
     .field[data-state="paused"] .overlay { background: #090c1b45; }
+    .notice {
+      position: absolute; right: 8px; bottom: 3px;
+      padding: 2px 8px; border-radius: 2px; pointer-events: none;
+      background: #0c1528ec; color: var(--mint);
+      font: 600 12px/1.45 var(--ui);
+    }
+    .notice[data-kind="bad"] { color: #ffa1a9; }
+    .notice[data-kind="wave"] {
+      inset: 58% auto auto 50%; transform: translate(-50%, -50%);
+      padding: 12px 19px; border: 1px solid #766a97;
+      color: #d4c2fa; font: 24px/1 var(--pixel); white-space: nowrap;
+    }
+    .field:not([data-state="playing"]) .notice { display: none; }
+    .effects { display: flex; flex-wrap: wrap; gap: 5px 12px; padding: 8px 5px 0; }
+    .effect-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #d4d9e6; }
+    .item-mark {
+      display: inline-grid; place-items: center; flex: none; width: 27px; height: 18px;
+      background: #243d49; color: var(--item-color); border: 1px solid var(--item-color);
+      border-radius: 3px; font: 10px/1 var(--pixel);
+    }
+    .item-mark.danger { background: #692f48; }
     .message {
       position: absolute;
       top: 63%;
@@ -233,7 +256,17 @@
     .controls h2 .icon { width: 21px; height: 17px; color: var(--mint); }
     .controls .divider { height: 19px; background: #353b50; }
     .control { display: inline-flex; align-items: center; gap: 9px; white-space: nowrap; }
-    .space-help { margin-left: auto; }
+    .guide { margin-left: auto; }
+    .guide summary { cursor: pointer; color: var(--mint); font-weight: 700; width: max-content; }
+    .guide summary:focus-visible { outline: 2px solid #c8b9ff; outline-offset: 4px; }
+    .guide[open] { flex-basis: 100%; padding-top: 10px; border-top: 1px solid var(--line); }
+    .guide[open] summary { margin-left: auto; }
+    .guide p { margin: 5px 0 12px; font-size: 13px; }
+    .guide ul { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 24px; padding: 0; margin: 0; list-style: none; }
+    .guide li { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; align-items: center; }
+    .guide li .item-mark { grid-row: span 2; }
+    .guide li strong { color: #e5e9f2; font-size: 13px; }
+    .guide li span { font-size: 12px; }
     .key-pair { display: inline-flex; gap: 4px; }
     kbd, .mouse-key {
       height: 23px;
@@ -282,15 +315,15 @@
       .intro p { font-size: 12px; margin-top: 10px; }
       .planet { position: absolute; right: -2px; top: 8px; width: clamp(64px, 21vw, 112px); }
       .cabinet { padding-inline: 5px; border-radius: 7px; }
-      .hud { min-height: 61px; gap: 13px; padding-inline: 7px; }
+      .hud { min-height: 61px; gap: 11px; padding-inline: 7px; }
       .stat { gap: 6px; }
       .stat-label { font-size: 9px; letter-spacing: 1px; }
       .number { font-size: 18px; letter-spacing: .4px; }
       .hearts { height: 18px; gap: 3px; }
       .heart { width: 15px; }
       .pause { width: 31px; height: 31px; }
-      .hud .divider { height: 23px; }
-      .hud .right-rule { display: none; }
+      .hud .divider { display: none; }
+      .guide ul { grid-template-columns: 1fr; }
       .field { height: clamp(245px, min(58svh, calc(100svh - 316px)), 505px); }
       .message { gap: 14px; }
       .rail { height: 14px; }
@@ -356,7 +389,7 @@
     <div class="intro">
       <div class="intro-copy">
         <h1 lang="en">BRICK BREAKER</h1>
-        <p>패들로 공을 튕겨 모든 벽돌을 깨세요.</p>
+        <p>벽돌을 깨고, 떨어지는 아이템을 패들로 받으세요.</p>
       </div>
       <canvas id="planet" class="planet" width="168" height="78" aria-hidden="true"></canvas>
     </div>
@@ -371,10 +404,16 @@
           <span class="stat-label" lang="en"><canvas class="icon trophy" data-icon="trophy" aria-hidden="true"></canvas>BEST</span>
           <span id="best" class="number" aria-label="최고 점수 0점">00000</span>
         </div>
+        <span class="divider" aria-hidden="true"></span>
+        <div class="stat wave">
+          <span class="stat-label" lang="en">WAVE</span>
+          <span id="wave" class="number" aria-label="웨이브 1">01</span>
+        </div>
         <div id="lives" class="stat lives" role="img" aria-label="남은 목숨 3개">
           <span class="stat-label" lang="en" aria-hidden="true">LIVES</span>
           <div class="hearts" aria-hidden="true">
             <canvas class="heart"></canvas><canvas class="heart"></canvas><canvas class="heart"></canvas>
+            <span id="lifeCount" hidden></span>
           </div>
         </div>
         <span class="divider right-rule" aria-hidden="true"></span>
@@ -386,6 +425,7 @@
         <canvas id="game" aria-label="별이 빛나는 밤하늘에 떠 있는 벽돌과 패들">
           이 게임은 HTML5 캔버스를 지원하는 브라우저에서 실행됩니다.
         </canvas>
+        <div id="notice" class="notice" aria-hidden="true" hidden></div>
         <div id="overlay" class="overlay">
           <div class="message">
             <h2 id="messageTitle" lang="en">READY?</h2>
@@ -397,6 +437,7 @@
           </div>
         </div>
       </div>
+      <div id="effects" class="effects" role="group" aria-label="남은 아이템 효과" hidden></div>
       <div class="rail" aria-hidden="true"><i class="bolt"></i><i class="vents"></i><i class="bolt"></i></div>
     </section>
     <aside class="controls" aria-labelledby="controlsTitle">
@@ -404,8 +445,14 @@
       <span class="divider" aria-hidden="true"></span>
       <span class="control desktop-help"><span class="key-pair"><kbd>←</kbd><kbd>→</kbd></span>방향키 이동</span>
       <span class="control desktop-help"><span class="mouse-key"><canvas class="icon" data-icon="mouse" aria-hidden="true"></canvas></span>마우스 이동</span>
+      <span class="control desktop-help"><kbd>Z</kbd>또는 클릭 발사</span>
       <span class="control desktop-help space-help"><kbd class="space-key">SPACE</kbd>시작 / 일시정지</span>
-      <span class="control touch-help"><canvas class="icon" data-icon="hand" aria-hidden="true"></canvas>좌우로 드래그해 패들 이동</span>
+      <span class="control touch-help"><canvas class="icon" data-icon="hand" aria-hidden="true"></canvas>드래그 이동 · 탭 발사</span>
+      <details id="guide" class="guide">
+        <summary>아이템 도감</summary>
+        <p>벽돌마다 10% 확률로 캡슐이 떨어집니다. 붉은 캡슐은 피하세요.</p>
+        <ul id="itemList"></ul>
+      </details>
     </aside>
     <div id="live" class="sr-only" role="status" aria-live="polite"></div>
     <noscript>게임을 시작하려면 브라우저에서 자바스크립트를 켜 주세요.</noscript>
@@ -609,18 +656,37 @@
       const columns = 10;
       const pointsPerBrick = 100;
       const step = 1 / 120;
+      const dropChance = .10;
+      const maxBalls = 9;
+      const items = {
+        triple:  { mark: '3',  name: '멀티볼',    color: '#87edc5', weight: 16, info: '공 2개 추가 · 최대 9개' },
+        wide:    { mark: 'W',  name: '패들 확장', color: '#86dfc5', weight: 15, seconds: 15, info: '패들 길이 1.6배' },
+        slow:    { mark: 'S',  name: '슬로우 볼', color: '#95d9ed', weight: 12, seconds: 10, info: '모든 공의 속도 35% 감소' },
+        fire:    { mark: 'F',  name: '파이어볼',  color: '#ffbf85', weight: 10, seconds: 10, info: '모든 공이 벽돌을 관통' },
+        laser:   { mark: 'L',  name: '레이저포',  color: '#f1d78d', weight: 12, seconds: 14, info: '발사 조작으로 레이저 두 줄 발사' },
+        magnet:  { mark: 'M',  name: '마그넷',    color: '#bca5ef', weight: 10, seconds: 12, info: '받은 공을 패들에 붙이고 발사 조작으로 해제' },
+        life:    { mark: '+1', name: '목숨 추가', color: '#a2edaa', weight: 6, info: '남은 목숨 1개 증가' },
+        narrow:  { mark: 'N',  name: '패들 축소', color: '#ffa1a9', weight: 9, seconds: 9, bad: true, info: '패들 길이 35% 감소' },
+        reverse: { mark: 'R',  name: '조작 반전', color: '#ffa1a9', weight: 7, seconds: 7, bad: true, info: '키보드·마우스·터치의 좌우 이동 반전' },
+        drain:   { mark: '-1', name: '목숨 감소', color: '#ffa1a9', weight: 3, bad: true, info: '남은 목숨 1개 감소' },
+      };
+      const itemEntries = Object.entries(items);
+      const totalWeight = itemEntries.reduce((sum, [, item]) => sum + item.weight, 0);
       const paddle = { x: 0, width: 0, height: 12, y: 0 };
-      const ball = { x: 0, y: 0, radius: 6, vx: 0, vy: 0 };
+      const balls = [];
+      const drops = [];
+      const shots = [];
+      const effects = new Map(); // Expiry times use the simulation clock.
       const keys = new Set();
-      const trail = [];
       const particles = [];
       const popups = [];
       let bricks = [];
-      let remaining = 0;
-      let width = 0, height = 0, pixelRatio = 1, baseSpeed = 300;
+      let remaining = 0, wave = 1, waveIntro = 0;
+      let width = 0, height = 0, pixelRatio = 1, baseSpeed = 300, ballRadius = 6;
       let state = 'ready', score = 0, lives = 3, serveDirection = -1;
       let frameId = null, lastTime = null, accumulator = 0, trailTick = 0;
-      let touch = null;
+      let playTime = 0, nextShotAt = 0, noticeLeft = 0, hudSecond = -1;
+      let touch = null, firingPointer = null, lastMouseX = null;
 
       function readPreference(key) {
         try { return localStorage.getItem('pixel-arcade.brick-breaker.' + key); }
@@ -631,7 +697,7 @@
         catch { /* The game also works when local file storage is unavailable. */ }
       }
       const storedBest = Number(readPreference('best'));
-      let best = Number.isSafeInteger(storedBest) ? clamp(storedBest, 0, rows.length * columns * pointsPerBrick) : 0;
+      let best = Number.isSafeInteger(storedBest) && storedBest > 0 ? storedBest : 0;
       let soundOn = readPreference('sound') !== 'off';
       let audio = null;
 
@@ -686,9 +752,51 @@
       }
       function updateLives() {
         byId('lives').setAttribute('aria-label', '남은 목숨 ' + lives + '개');
+        byId('lifeCount').hidden = lives <= 3;
+        byId('lifeCount').textContent = '×' + lives;
+        hearts.forEach((target, i) => { target.hidden = lives > 3 && i > 0; });
         hearts.forEach((target, i) => paintSprite(target, heart, i < lives
           ? { 1: '#ce657f', 2: '#f48ba0', 3: '#ffcbc3' }
           : { 1: '#63697e', 2: '#2a3042', 3: '#2a3042' }));
+      }
+
+      function itemMark(item) {
+        const mark = document.createElement('b');
+        mark.className = 'item-mark' + (item.bad ? ' danger' : '');
+        mark.style.setProperty('--item-color', item.color);
+        mark.textContent = item.mark;
+        return mark;
+      }
+      for (const [, item] of itemEntries) {
+        const entry = document.createElement('li');
+        const name = document.createElement('strong');
+        const description = document.createElement('span');
+        name.textContent = item.name;
+        description.textContent = item.info + (item.seconds ? ' · ' + item.seconds + '초' : '');
+        entry.append(itemMark(item), name, description);
+        byId('itemList').append(entry);
+      }
+      function syncEffects() {
+        const strip = byId('effects');
+        strip.hidden = effects.size === 0;
+        const chips = [];
+        for (const [kind, until] of effects) {
+          const chip = document.createElement('span');
+          const item = items[kind];
+          chip.className = 'effect-chip';
+          chip.append(itemMark(item), item.name + ' ' + Math.max(1, Math.ceil(until - playTime)) + '초');
+          chips.push(chip);
+        }
+        strip.replaceChildren(...chips);
+        hudSecond = Math.floor(playTime);
+      }
+      function notice(message, kind = '', seconds = 1.7) {
+        const label = byId('notice');
+        label.hidden = !message;
+        label.dataset.kind = kind;
+        label.textContent = message;
+        noticeLeft = message ? seconds : 0;
+        if (message) byId('live').textContent = message;
       }
 
       const panels = {
@@ -696,7 +804,6 @@
         serve:  ['READY?', '다음 공 발사', '다음 공을 발사하세요.'],
         paused: ['PAUSED', '계속하기', '일시정지했습니다.'],
         over:   ['GAME OVER', '다시 시작', '게임 오버.'],
-        won:    ['STAGE CLEAR!', '다시 시작', '모든 벽돌을 깼습니다!'],
       };
       function setState(next) {
         state = next;
@@ -712,7 +819,7 @@
           return;
         }
         const [title, button, notice] = panels[next];
-        const terminal = next === 'over' || next === 'won';
+        const terminal = next === 'over';
         let detail = '';
         if (terminal) detail = '최종 점수 ' + score.toLocaleString('ko-KR') + '점';
         else if (next === 'serve') detail = '남은 목숨 ' + lives + '개';
@@ -741,30 +848,84 @@
           b.h = Math.round(bh);
         }
       }
-      function dockBall() {
-        ball.x = paddle.x;
-        ball.y = paddle.y - ball.radius - 4;
-        ball.vx = ball.vy = 0;
-      }
       function setPaddle(x) {
         paddle.x = clamp(x, paddle.width / 2 + 2, width - paddle.width / 2 - 2);
-        if (state === 'ready' || state === 'serve') dockBall();
+        for (const ball of balls) if (ball.held) placeOnPaddle(ball);
+      }
+      function sizePaddle() {
+        const scale = effects.has('wide') ? 1.6 : effects.has('narrow') ? .65 : 1;
+        paddle.width = Math.round(clamp(width * .133, 59, 124) * scale);
+        setPaddle(paddle.x);
+      }
+      function makeBall(x, y, angle) {
+        return { x, y, dx: Math.sin(angle), dy: -Math.cos(angle), held: false, offset: 0, angle, trail: [] };
+      }
+      function placeOnPaddle(ball) {
+        ball.x = clamp(paddle.x + ball.offset * paddle.width / 2, ballRadius, width - ballRadius);
+        ball.y = paddle.y - ballRadius - 4;
+      }
+      function rackBalls(count) {
+        balls.length = 0;
+        for (let i = 0; i < count; i++) {
+          const offset = count === 1 ? 0 : 1.4 * i / (count - 1) - .7;
+          const angle = Math.abs(offset) < .06 ? serveDirection * .40 : offset * 1.25;
+          const ball = makeBall(paddle.x, paddle.y, angle);
+          ball.held = true;
+          ball.offset = offset;
+          placeOnPaddle(ball);
+          balls.push(ball);
+        }
+      }
+      function releaseHeld() {
+        for (const ball of balls) {
+          if (!ball.held) continue;
+          ball.held = false;
+          ball.dx = Math.sin(ball.angle);
+          ball.dy = -Math.cos(ball.angle);
+        }
+      }
+      function fillWave() {
+        bricks = [];
+        for (let row = 0; row < rows.length; row++) {
+          const palette = rows[(row + wave - 1) % rows.length];
+          for (let col = 0; col < columns; col++) bricks.push({ row, col, palette, active: true });
+        }
+        remaining = bricks.length;
+        layoutBricks();
+        byId('wave').textContent = String(wave).padStart(2, '0');
+        byId('wave').setAttribute('aria-label', '웨이브 ' + wave);
+      }
+      function clearPowers() {
+        drops.length = shots.length = particles.length = popups.length = 0;
+        effects.clear();
+        syncEffects();
+        sizePaddle();
+        nextShotAt = playTime;
+        waveIntro = 0;
+        notice('');
       }
       function resetRun() {
         score = 0;
         lives = 3;
+        wave = 1;
+        playTime = 0;
         serveDirection = -1;
-        bricks = [];
-        for (let row = 0; row < rows.length; row++) {
-          for (let col = 0; col < columns; col++) bricks.push({ row, col, active: true });
-        }
-        remaining = bricks.length;
-        trail.length = particles.length = popups.length = 0;
-        layoutBricks();
+        clearPowers();
+        fillWave();
         updateScore();
         updateLives();
         setState('ready');
         setPaddle(width / 2);
+        rackBalls(1);
+      }
+      function nextWave() {
+        wave++;
+        fillWave();
+        shots.length = particles.length = popups.length = 0;
+        rackBalls(Math.max(1, balls.length));
+        waveIntro = 1.15;
+        notice('WAVE ' + String(wave).padStart(2, '0'), 'wave', waveIntro);
+        [523, 659, 784].forEach((hz, i) => beep(hz, .13, i * .09, 'triangle', .065));
       }
 
       function resizeGame() {
@@ -772,7 +933,7 @@
         const dpr = Math.min(3, window.devicePixelRatio || 1);
         if (!rect.width || !rect.height) return;
         if (rect.width === width && rect.height === height && pixelRatio === dpr) return;
-        const oldWidth = width, oldHeight = height, oldSpeed = baseSpeed;
+        const oldWidth = width, oldHeight = height;
         width = rect.width;
         height = rect.height;
         pixelRatio = dpr;
@@ -781,19 +942,24 @@
         ctx.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
         ctx.imageSmoothingEnabled = false;
         baseSpeed = clamp(Math.min(height * .87, width * .95), 190, 365);
-        paddle.width = Math.round(clamp(width * .133, 59, 124));
         paddle.height = width < 500 ? 11 : 14;
         paddle.y = Math.round(height - clamp(height * .071, 15, 34) - paddle.height);
-        ball.radius = clamp(width * .0078, 4.7, 7);
-        setPaddle(oldWidth ? paddle.x * width / oldWidth : width / 2);
-        if (oldWidth && (state === 'playing' || state === 'paused')) {
-          ball.x = clamp(ball.x * width / oldWidth, ball.radius, width - ball.radius);
-          ball.y = clamp(ball.y * height / oldHeight, ball.radius, height + ball.radius);
-          ball.vx *= baseSpeed / oldSpeed;
-          ball.vy *= baseSpeed / oldSpeed;
+        ballRadius = clamp(width * .0078, 4.7, 7);
+        paddle.x = oldWidth ? paddle.x * width / oldWidth : width / 2;
+        if (oldWidth) {
+          for (const object of [...balls, ...drops, ...shots]) {
+            object.x *= width / oldWidth;
+            object.y *= height / oldHeight;
+          }
+          for (const ball of balls) {
+            ball.x = clamp(ball.x, ballRadius, width - ballRadius);
+            ball.trail.length = 0;
+          }
         }
-        trail.length = particles.length = popups.length = 0;
+        sizePaddle();
+        particles.length = popups.length = 0;
         touch = null;
+        firingPointer = lastMouseX = null;
         layoutBricks();
         drawBackdrop(width, height);
         render();
@@ -801,7 +967,7 @@
 
       function drawBrick(b) {
         const { x, y, w, h } = b;
-        const c = rows[b.row];
+        const c = b.palette;
         const bevel = w < 40 ? 2 : 3;
         ctx.fillStyle = '#090e1e';
         ctx.fillRect(x + 1, y + 3, w, h);
@@ -841,29 +1007,65 @@
         }
         ctx.fillStyle = '#55b99f';
         for (let i = -1; i <= 1; i++) ctx.fillRect(Math.round(paddle.x + i * 5), y + 5, 2, h - 8);
+        if (effects.has('magnet') || effects.has('narrow')) {
+          ctx.fillStyle = effects.has('narrow') ? items.narrow.color : items.magnet.color;
+          ctx.fillRect(x + 6, y, w - 12, 3);
+        }
+        if (effects.has('laser')) {
+          for (const side of [-1, 1]) {
+            const barrel = Math.round(paddle.x + side * w * .39);
+            ctx.fillStyle = '#72768c';
+            ctx.fillRect(barrel - 3, y - 5, 6, 8);
+            ctx.fillStyle = items.laser.color;
+            ctx.fillRect(barrel - 2, y - 7, 4, 4);
+          }
+        }
       }
-      function drawBall() {
-        if (state === 'won' || state === 'over') return;
-        const r = Math.round(ball.radius), bx = Math.round(ball.x), by = Math.round(ball.y);
+      function drawBall(ball) {
+        const r = Math.round(ballRadius), bx = Math.round(ball.x), by = Math.round(ball.y);
+        const fire = effects.has('fire');
+        const trail = ball.trail;
         if (!reducedMotion.matches) {
           for (let i = 0; i < trail.length; i++) {
             const p = trail[i];
             const size = Math.max(2, Math.round(r * (i + 1) / trail.length));
             ctx.globalAlpha = .05 + .19 * i / trail.length;
-            ctx.fillStyle = '#a1e9d6';
+            ctx.fillStyle = fire ? '#ff8746' : '#a1e9d6';
             ctx.fillRect(Math.round(p.x - size / 2), Math.round(p.y - size / 2), size, size);
           }
           ctx.globalAlpha = 1;
         }
+        if (ball.held && state === 'playing' && !waveIntro && effects.has('magnet')) {
+          ctx.fillStyle = items.magnet.color;
+          for (let i = 1; i <= 3; i++) {
+            ctx.fillRect(Math.round(bx + Math.sin(ball.angle) * (r + i * 6)),
+              Math.round(by - Math.cos(ball.angle) * (r + i * 6)), 2, 2);
+          }
+        }
         const cut = Math.max(2, Math.round(r * .45));
-        ctx.fillStyle = '#9ccdc7';
+        ctx.fillStyle = fire ? '#f8814e' : '#9ccdc7';
         ctx.fillRect(bx - r + cut, by - r, 2 * (r - cut), 2 * r);
         ctx.fillRect(bx - r, by - r + cut, 2 * r, 2 * (r - cut));
-        ctx.fillStyle = '#edf9e9';
+        ctx.fillStyle = fire ? '#ffd786' : '#edf9e9';
         ctx.fillRect(bx - r + cut, by - r, 2 * (r - cut), 2 * r - 2);
         ctx.fillRect(bx - r, by - r + cut, 2 * r - 2, 2 * (r - cut) - 1);
         ctx.fillStyle = '#fffef4';
         ctx.fillRect(bx - r + cut, by - r + 1, r - 1, 2);
+      }
+      function drawDrop(drop) {
+        const x = Math.round(drop.x), y = Math.round(drop.y), item = items[drop.kind];
+        ctx.fillStyle = '#0c1020';
+        ctx.fillRect(x - 12, y - 8, 25, 18);
+        ctx.fillStyle = item.color;
+        ctx.fillRect(x - 10, y - 8, 20, 16);
+        ctx.fillRect(x - 13, y - 5, 26, 10);
+        ctx.fillStyle = item.bad ? '#692f48' : '#243d49';
+        ctx.fillRect(x - 10, y - 6, 20, 12);
+        ctx.fillRect(x - 11, y - 4, 22, 8);
+        ctx.fillStyle = item.color;
+        ctx.font = '10px "Cabinet Pixel", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(item.mark, x + .5, y + 4);
       }
       function render() {
         if (!width || !height) return;
@@ -875,8 +1077,15 @@
           ctx.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
         }
         ctx.globalAlpha = 1;
+        for (const drop of drops) drawDrop(drop);
+        for (const shot of shots) {
+          ctx.fillStyle = '#e9a75f';
+          ctx.fillRect(Math.round(shot.x) - 2, Math.round(shot.y), 4, 9);
+          ctx.fillStyle = '#fff1b8';
+          ctx.fillRect(Math.round(shot.x) - 1, Math.round(shot.y) - 2, 2, 8);
+        }
         drawPaddle();
-        drawBall();
+        for (const ball of balls) drawBall(ball);
         ctx.textAlign = 'center';
         ctx.font = '11px "Cabinet Pixel", monospace';
         for (const p of popups) {
@@ -890,14 +1099,15 @@
       }
 
       function speed() {
-        return baseSpeed * (1 + (bricks.length - remaining) * .004);
+        const broken = score / pointsPerBrick;
+        const multiplier = 1 + 1.15 * broken / (broken + 70);
+        return baseSpeed * multiplier * (effects.has('slow') ? .65 : 1);
       }
       function launch() {
-        if (state === 'over' || state === 'won') resetRun();
+        if (state === 'over') resetRun();
         if (state !== 'ready' && state !== 'serve') return;
         prepareAudio();
-        ball.vx = serveDirection * speed() * .39;
-        ball.vy = -Math.sqrt(speed() ** 2 - ball.vx ** 2);
+        releaseHeld();
         serveDirection *= -1;
         beep(440, .06, 0, 'triangle', .065);
         beep(660, .08, .065, 'triangle', .06);
@@ -908,6 +1118,7 @@
       function togglePause() {
         keys.clear();
         touch = null;
+        firingPointer = null;
         if (state === 'playing') {
           setState('paused');
           stopClock();
@@ -923,30 +1134,48 @@
         if (state === 'playing' || state === 'paused') togglePause();
         else launch();
       }
-      function loseLife() {
+      function endRun() {
+        balls.length = 0;
+        clearPowers();
+        keys.clear();
+        touch = firingPointer = null;
+        setState('over');
+        [294, 233, 175, 131].forEach((hz, i) => beep(hz, .14, i * .10, 'triangle', .075));
+      }
+      function loseBallLife() {
         lives--;
         updateLives();
-        trail.length = particles.length = popups.length = 0;
+        if (lives === 0) { endRun(); return; }
+        clearPowers();
         keys.clear();
-        touch = null;
-        if (lives <= 0) {
-          setState('over');
-          [294, 233, 175, 131].forEach((hz, i) => beep(hz, .14, i * .10, 'triangle', .075));
-        } else {
-          setState('serve');
-          setPaddle(width / 2);
-          beep(220, .105, 0, 'triangle', .065);
-          beep(147, .15, .105, 'triangle', .07);
+        touch = firingPointer = null;
+        setState('serve');
+        setPaddle(width / 2);
+        rackBalls(1);
+        beep(220, .105, 0, 'triangle', .065);
+        beep(147, .15, .105, 'triangle', .07);
+      }
+      function maybeDrop(x, y) {
+        if (Math.random() >= dropChance) return;
+        let roll = Math.random() * totalWeight;
+        for (const [kind, item] of itemEntries) {
+          roll -= item.weight;
+          if (roll < 0) {
+            drops.push({ x, y, kind });
+            return;
+          }
         }
       }
       function hitBrick(b) {
+        if (!b.active) return;
         b.active = false;
         remaining--;
         score += pointsPerBrick;
         updateScore();
         const x = b.x + b.w / 2, y = b.y + b.h / 2;
+        maybeDrop(x, y);
         if (!reducedMotion.matches) {
-          const palette = rows[b.row];
+          const palette = b.palette;
           for (let i = 0; i < 8; i++) {
             const maxLife = .22 + Math.random() * .19;
             particles.push({
@@ -958,45 +1187,41 @@
           }
           popups.push({ x, y, life: .52 });
         }
-        if (remaining === 0) {
-          particles.length = popups.length = trail.length = 0;
-          setState('won');
-          keys.clear();
-          [523, 659, 784, 1047].forEach((hz, i) => beep(hz, .15, i * .095, 'triangle', .07));
-        } else {
-          beep([880, 784, 698, 659, 587][b.row], .075);
-        }
+        beep([880, 784, 698, 659, 587][b.row], .075);
       }
 
       // Fixed-size simulation steps keep small bricks and the paddle solid at any refresh rate.
-      function collideBrick(b) {
+      function collideBrick(ball, b) {
         const nearestX = clamp(ball.x, b.x, b.x + b.w), nearestY = clamp(ball.y, b.y, b.y + b.h);
         const dx = ball.x - nearestX, dy = ball.y - nearestY;
         const squared = dx * dx + dy * dy;
-        if (squared >= ball.radius * ball.radius) return false;
+        if (squared >= ballRadius * ballRadius) return false;
+        if (effects.has('fire')) {
+          hitBrick(b);
+          return true;
+        }
         let nx, ny, overlap;
         if (squared > 0) {
           const distance = Math.sqrt(squared);
           nx = dx / distance;
           ny = dy / distance;
-          overlap = ball.radius - distance;
+          overlap = ballRadius - distance;
         } else {
           const sides = [ball.x - b.x, b.x + b.w - ball.x, ball.y - b.y, b.y + b.h - ball.y];
           const closest = sides.indexOf(Math.min(...sides));
           [nx, ny] = [[-1,0],[1,0],[0,-1],[0,1]][closest];
-          overlap = ball.radius + sides[closest];
+          overlap = ballRadius + sides[closest];
         }
-        const approach = ball.vx * nx + ball.vy * ny;
+        const approach = ball.dx * nx + ball.dy * ny;
         if (approach >= 0) return false;
         ball.x += nx * (overlap + .05);
         ball.y += ny * (overlap + .05);
-        ball.vx -= 2 * approach * nx;
-        ball.vy -= 2 * approach * ny;
+        ball.dx -= 2 * approach * nx;
+        ball.dy -= 2 * approach * ny;
         hitBrick(b);
-        const length = Math.hypot(ball.vx, ball.vy);
-        const vertical = clamp(Math.abs(ball.vy) / length, .33, .996);
-        ball.vy = (Math.sign(ball.vy) || 1) * vertical * speed();
-        ball.vx = (Math.sign(ball.vx) || 1) * Math.sqrt(1 - vertical * vertical) * speed();
+        const vertical = clamp(Math.abs(ball.dy), .33, .996);
+        ball.dy = (Math.sign(ball.dy) || 1) * vertical;
+        ball.dx = (Math.sign(ball.dx) || 1) * Math.sqrt(1 - vertical * vertical);
         return true;
       }
       function updateEffects(dt) {
@@ -1014,50 +1239,173 @@
           if ((p.life -= dt) <= 0) popups.splice(i, 1);
         }
       }
-      function advanceBall(dt) {
-        const prevX = ball.x, prevY = ball.y, r = ball.radius;
-        if (!reducedMotion.matches && ++trailTick % 2 === 0) {
-          trail.push({ x: prevX, y: prevY });
-          if (trail.length > 6) trail.shift();
+      function addMultiball() {
+        if (!balls.length) balls.push(makeBall(paddle.x, paddle.y - ballRadius - 4, .35));
+        const source = balls.find(ball => !ball.held && ball.y < paddle.y) || balls[0];
+        const fromPaddle = source.held || source.y >= paddle.y;
+        const x = fromPaddle ? paddle.x : source.x;
+        const y = fromPaddle ? paddle.y - ballRadius - 4 : source.y;
+        const center = fromPaddle ? 0 : clamp(Math.atan2(source.dx, Math.abs(source.dy)), -.7, .7);
+        for (const spread of [-.47, .47]) {
+          if (balls.length >= maxBalls) break;
+          const angle = center + spread;
+          balls.push(makeBall(x, y, (Math.sign(angle) || 1) * Math.max(.105, Math.abs(angle))));
         }
-        ball.x += ball.vx * dt;
-        ball.y += ball.vy * dt;
+      }
+      function applyItem(kind) {
+        const item = items[kind];
+        if (item.seconds) {
+          if (kind === 'wide') effects.delete('narrow');
+          if (kind === 'narrow') effects.delete('wide');
+          effects.set(kind, playTime + item.seconds);
+          if (kind === 'wide' || kind === 'narrow') sizePaddle();
+          syncEffects();
+        } else if (kind === 'triple') {
+          addMultiball();
+        } else {
+          lives += kind === 'life' ? 1 : -1;
+          updateLives();
+          if (lives === 0) { endRun(); return; }
+        }
+        let message = item.name;
+        if (kind === 'triple') message += ' · 공 ' + balls.length + '개';
+        if (kind === 'laser') message += ' · Z / 클릭 / 탭 발사';
+        if (kind === 'magnet') message += ' · Z / 클릭 / 탭으로 공 발사';
+        notice(message, item.bad ? 'bad' : 'bonus');
+        beep(item.bad ? 208 : 660, .10, 0, 'triangle', .065);
+        beep(item.bad ? 147 : 880, .14, .08, 'triangle', .065);
+      }
+      function tickPowers(dt) {
+        playTime += dt;
+        let changed = false;
+        for (const [kind, until] of effects) {
+          if (playTime < until) continue;
+          effects.delete(kind);
+          if (kind === 'wide' || kind === 'narrow') sizePaddle();
+          if (kind === 'magnet') releaseHeld();
+          changed = true;
+        }
+        if (changed || (effects.size && hudSecond !== Math.floor(playTime))) syncEffects();
+      }
+      function advanceDrops(dt) {
+        const fall = clamp(height * .33, 100, 165) * dt;
+        for (let i = drops.length - 1; i >= 0; i--) {
+          const drop = drops[i];
+          const previousY = drop.y;
+          drop.y += fall;
+          const atPaddle = previousY - 8 <= paddle.y + paddle.height && drop.y + 8 >= paddle.y;
+          if (atPaddle && Math.abs(drop.x - paddle.x) <= paddle.width / 2 + 12) {
+            drops.splice(i, 1);
+            applyItem(drop.kind);
+            if (state !== 'playing') return;
+          } else if (drop.y - 8 > height) {
+            drops.splice(i, 1);
+          }
+        }
+      }
+      function fireLaser() {
+        if (!effects.has('laser') || playTime < nextShotAt) return;
+        nextShotAt = playTime + .32;
+        for (const side of [-1, 1]) shots.push({ x: paddle.x + side * paddle.width * .39, y: paddle.y - 8 });
+        beep(990, .045, 0, 'triangle', .045);
+      }
+      function useWeapon() {
+        if (state !== 'playing' || waveIntro > 0) return;
+        releaseHeld();
+        fireLaser();
+      }
+      function advanceShots(dt) {
+        const travel = Math.max(450, height * 1.8) * dt;
+        for (let i = shots.length - 1; i >= 0; i--) {
+          const shot = shots[i], previousY = shot.y;
+          shot.y -= travel;
+          let target = null;
+          for (const b of bricks) {
+            if (!b.active || shot.x + 2 < b.x || shot.x - 2 > b.x + b.w) continue;
+            if (shot.y > b.y + b.h || previousY < b.y) continue;
+            if (!target || b.y > target.y) target = b;
+          }
+          if (target) hitBrick(target);
+          if (target || shot.y < -10) shots.splice(i, 1);
+        }
+      }
+      function advanceBall(ball, dt) {
+        const prevX = ball.x, prevY = ball.y, r = ballRadius;
+        if (!reducedMotion.matches && trailTick % 2 === 0) {
+          ball.trail.push({ x: prevX, y: prevY });
+          if (ball.trail.length > 6) ball.trail.shift();
+        }
+        const distance = speed() * dt;
+        ball.x += ball.dx * distance;
+        ball.y += ball.dy * distance;
         if (ball.x < r || ball.x > width - r) {
           ball.x = clamp(ball.x, r, width - r);
-          ball.vx = ball.x === r ? Math.abs(ball.vx) : -Math.abs(ball.vx);
+          ball.dx = ball.x === r ? Math.abs(ball.dx) : -Math.abs(ball.dx);
           beep(270, .035, 0, 'triangle', .04);
         }
         if (ball.y < r) {
           ball.y = r;
-          ball.vy = Math.abs(ball.vy);
+          ball.dy = Math.abs(ball.dy);
           beep(310, .035, 0, 'triangle', .04);
         }
         for (const b of bricks) {
-          if (b.active && collideBrick(b)) break;
+          if (b.active && collideBrick(ball, b) && !effects.has('fire')) break;
         }
-        if (state !== 'playing') return;
-        if (ball.vy > 0 && prevY + r <= paddle.y && ball.y + r >= paddle.y) {
+        if (ball.dy > 0 && prevY + r <= paddle.y && ball.y + r >= paddle.y) {
           const t = (paddle.y - r - prevY) / (ball.y - prevY);
           const contactX = prevX + (ball.x - prevX) * t;
           const offset = (contactX - paddle.x) / (paddle.width / 2);
           if (Math.abs(contactX - paddle.x) <= paddle.width / 2 + r * .64) {
-            const side = Math.sign(offset) || Math.sign(ball.vx) || 1;
+            const side = Math.sign(offset) || Math.sign(ball.dx) || 1;
             const angle = side * clamp(Math.abs(offset) * 1.16, .105, 1.16);
             ball.y = paddle.y - r - .05;
-            ball.vx = speed() * Math.sin(angle);
-            ball.vy = -speed() * Math.cos(angle);
+            ball.dx = Math.sin(angle);
+            ball.dy = -Math.cos(angle);
+            if (effects.has('magnet')) {
+              ball.held = true;
+              ball.angle = angle;
+              ball.offset = clamp(offset, -.9, .9);
+              ball.trail.length = 0;
+              placeOnPaddle(ball);
+            }
             beep(334, .075, 0, 'triangle', .085);
           }
         }
-        if (ball.y - r >= height) loseLife();
-        else updateEffects(dt);
       }
       function update(dt) {
-        if (state === 'playing' || state === 'ready' || state === 'serve') {
+        if (acceptsPaddle()) {
           const direction = Number(keys.has('ArrowRight')) - Number(keys.has('ArrowLeft'));
-          if (direction) setPaddle(paddle.x + direction * Math.max(width * .99, baseSpeed * 1.6) * dt);
+          const sign = effects.has('reverse') ? -1 : 1;
+          if (direction) setPaddle(paddle.x + sign * direction * Math.max(width * .99, baseSpeed * 1.6) * dt);
         }
-        if (state === 'playing') advanceBall(dt);
+        if (state !== 'playing') return;
+        if (noticeLeft > 0) {
+          noticeLeft -= dt;
+          if (noticeLeft <= 0) byId('notice').hidden = true;
+        }
+        if (waveIntro > 0) {
+          waveIntro = Math.max(0, waveIntro - dt);
+          if (waveIntro === 0) { releaseHeld(); serveDirection *= -1; }
+          return;
+        }
+        tickPowers(dt);
+        if (keys.has('KeyZ') || firingPointer !== null) fireLaser();
+        advanceShots(dt);
+        trailTick++;
+        for (let i = balls.length - 1; i >= 0; i--) {
+          const ball = balls[i];
+          if (!ball.held) advanceBall(ball, dt);
+          if (ball.y - ballRadius >= height) balls.splice(i, 1);
+        }
+        advanceDrops(dt);
+        if (state !== 'playing') return;
+        updateEffects(dt);
+        // Resolve an emptied wall once, after every ball, shot and catch in this step.
+        if (remaining === 0) {
+          nextWave();
+        } else if (!balls.length) {
+          loseBallLife();
+        }
       }
       function frame(now) {
         frameId = null;
@@ -1092,6 +1440,9 @@
 
       action.addEventListener('click', mainAction);
       pause.addEventListener('click', togglePause);
+      byId('guide').addEventListener('toggle', event => {
+        if (event.currentTarget.open && state === 'playing') togglePause();
+      });
       // A tap immediately after a paddle drag can lose its synthesized mouse click.
       // Complete a single-finger tap on touchend and consume that compatibility click.
       for (const button of [action, pause, sound]) {
@@ -1115,19 +1466,23 @@
       window.addEventListener('keydown', event => {
         if (event.altKey || event.metaKey || event.ctrlKey) return;
         if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-          if (state !== 'playing' && state !== 'ready' && state !== 'serve') return;
+          if (!acceptsPaddle()) return;
           event.preventDefault();
           keys.add(event.key);
           startClock();
+        } else if (event.code === 'KeyZ' && state === 'playing') {
+          event.preventDefault();
+          keys.add('KeyZ');
+          if (!event.repeat) useWeapon();
         } else if (event.code === 'Space' || event.key === 'Enter') {
-          if (event.target instanceof HTMLButtonElement) return;
+          if (event.target instanceof Element && event.target.closest('button, summary')) return;
           event.preventDefault();
           if (!event.repeat) mainAction();
         } else if (event.key === 'Escape' && !event.repeat) {
           togglePause();
         }
       });
-      window.addEventListener('keyup', event => keys.delete(event.key));
+      window.addEventListener('keyup', event => keys.delete(event.code === 'KeyZ' ? event.code : event.key));
 
       function acceptsPaddle() {
         return state === 'ready' || state === 'serve' || state === 'playing';
@@ -1136,13 +1491,24 @@
         const rect = canvas.getBoundingClientRect();
         return (event.clientX - rect.left) * width / rect.width;
       }
-      field.addEventListener('pointerdown', event => {
-        if (!acceptsPaddle() || event.target.closest('button') || !event.isPrimary) return;
-        if (event.pointerType !== 'mouse') {
-          touch = { id: event.pointerId, x: localX(event), paddleX: paddle.x };
-          field.setPointerCapture(event.pointerId);
+      function moveWithMouse(x) {
+        if (effects.has('reverse')) {
+          setPaddle(lastMouseX === null ? width - x : paddle.x - (x - lastMouseX));
         } else {
-          setPaddle(localX(event));
+          setPaddle(x);
+        }
+        lastMouseX = x;
+      }
+      field.addEventListener('pointerdown', event => {
+        if (!acceptsPaddle() || event.target.closest('button') || !event.isPrimary || event.button !== 0) return;
+        const x = localX(event);
+        field.setPointerCapture(event.pointerId);
+        if (state === 'playing') firingPointer = event.pointerId;
+        if (event.pointerType !== 'mouse') {
+          touch = { id: event.pointerId, lastX: x, startX: event.clientX, startY: event.clientY, moved: false };
+        } else {
+          moveWithMouse(x);
+          useWeapon();
           if (state !== 'playing') render();
         }
         field.focus({ preventScroll: true });
@@ -1151,23 +1517,30 @@
         if (!acceptsPaddle() || !event.isPrimary) return;
         if (event.pointerType === 'mouse') {
           if (event.target.closest('button')) return;
-          setPaddle(localX(event));
+          moveWithMouse(localX(event));
         } else if (touch && event.pointerId === touch.id) {
-          setPaddle(touch.paddleX + localX(event) - touch.x);
+          const x = localX(event);
+          const delta = (x - touch.lastX) * (effects.has('reverse') ? -1 : 1);
+          setPaddle(paddle.x + delta);
+          touch.lastX = x;
+          if (Math.hypot(event.clientX - touch.startX, event.clientY - touch.startY) > 10) touch.moved = true;
         } else {
           return;
         }
         if (state !== 'playing') render();
       });
-      function releaseTouch(event) {
-        if (touch && event.pointerId === touch.id) touch = null;
+      function releasePointer(event) {
+        if (firingPointer === event.pointerId) firingPointer = null;
+        if (!touch || event.pointerId !== touch.id) return;
+        if (event.type === 'pointerup' && !touch.moved) useWeapon();
+        touch = null;
       }
-      field.addEventListener('pointerup', releaseTouch);
-      field.addEventListener('pointercancel', releaseTouch);
-      field.addEventListener('lostpointercapture', releaseTouch);
+      field.addEventListener('pointerup', releasePointer);
+      field.addEventListener('pointercancel', releasePointer);
+      field.addEventListener('lostpointercapture', releasePointer);
       function suspendGame() {
         keys.clear();
-        touch = null;
+        touch = firingPointer = null;
         if (state === 'playing') togglePause();
       }
       window.addEventListener('blur', suspendGame);
