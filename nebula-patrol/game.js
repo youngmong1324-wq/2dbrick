@@ -9,7 +9,18 @@ const ui = Object.fromEntries(
 );
 const keys = new Set();
 const pointers = new Map();
-const palette = ['#ff82ba', '#af91ff', '#6cf5e4'];
+const palette = ['#ff79a2', '#ffd166', '#65dcff'];
+const enemySprites = [
+  ['1.......1', '11.....11', '.112.211.', '..11111..', '.1211121.', '11.111.11', '...1.1...'],
+  ['...111...', '.1111111.', '112111211', '111111111', '.11.1.11.', '11.....11', '1.......1'],
+  ['..1...1..', '.1111111.', '111121111', '.1222221.', '..11111..', '.11...11.', '11.....11']
+];
+const shipSprite = [
+  '....1....', '....1....', '...121...', '...121...', '1..111..1',
+  '11.111.11', '111111111', '11.111.11', '1..1.1..1'
+];
+const entryDuration = 1.15;
+const entryDelay = .085;
 const stars = Array.from({ length: 140 }, () => ({
   x: Math.random() * width,
   y: Math.random() * height,
@@ -56,15 +67,20 @@ function setMode(next, title, message, action) {
 function spawnWave() {
   clock = 0;
   transition = 0;
-  nextDive = 2;
-  nextShot = 2.6;
+  nextDive = 3.3;
+  nextShot = 3.6;
   lasers = [];
   plasma = [];
   enemies = Array.from({ length: 24 }, (_, index) => {
     const row = Math.floor(index / 8);
     const x = 112 + (index % 8) * 48;
     const y = 102 + row * 45;
-    return { x, y, homeX: x, homeY: y, row, hp: row === 0 ? 2 : 1, dive: null };
+    const side = index % 2 === 0 ? -1 : 1;
+    return {
+      x: side < 0 ? -24 : width + 24, y: -24, homeX: x, homeY: y,
+      row, hp: row === 0 ? 2 : 1, dive: null, side, entryAt: index * entryDelay,
+      entering: true
+    };
   });
   updateHud();
 }
@@ -116,13 +132,26 @@ function updateEnemies(dt) {
   const sway = Math.sin(clock * 1.9) * 41;
   const bob = Math.sin(clock * 2.3) * 8;
   if (clock >= nextDive && enemies.length) {
-    const available = enemies.filter(enemy => enemy.dive === null);
+    const available = enemies.filter(enemy => !enemy.entering && enemy.dive === null);
     if (available.length) available[Math.floor(Math.random() * available.length)].dive = 0;
     nextDive = clock + Math.max(.62, 2.4 - wave * .19);
   }
   for (const enemy of enemies) {
     enemy.x = enemy.homeX + sway;
     enemy.y = enemy.homeY + bob;
+    const entry = Math.min(1, (clock - enemy.entryAt) / entryDuration);
+    enemy.entering = entry < 1;
+    if (entry <= 0) {
+      enemy.y = -24;
+      continue;
+    }
+    if (enemy.entering) {
+      const startX = enemy.side < 0 ? -24 : width + 24;
+      const curve = Math.sin(entry * Math.PI);
+      enemy.x = startX + (enemy.x - startX) * entry - enemy.side * 90 * curve;
+      enemy.y = -24 + (enemy.y + 24) * entry + 150 * curve;
+      continue;
+    }
     if (enemy.dive === null) continue;
     enemy.dive += dt * Math.min(.66, .32 + wave * .025);
     if (enemy.dive >= 1) {
@@ -133,7 +162,7 @@ function updateEnemies(dt) {
     enemy.y += Math.sin(enemy.dive * Math.PI) * (height - enemy.homeY - 29);
   }
   if (clock >= nextShot && enemies.length) {
-    const shooters = enemies.filter(enemy => enemy.y < ship.y - 30);
+    const shooters = enemies.filter(enemy => !enemy.entering && enemy.y < ship.y - 30);
     if (shooters.length) fireEnemy(shooters[Math.floor(Math.random() * shooters.length)]);
     nextShot = clock + Math.max(.34, 1.5 - wave * .12);
   }
@@ -200,53 +229,40 @@ function update(dt) {
   }
 }
 
-function polygon(points, color) {
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  points.forEach(([x, y], index) => index ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
-  ctx.closePath();
-  ctx.fill();
+function drawSprite(sprite, x, y, color, accent) {
+  const pixel = 4;
+  const left = Math.round(x / pixel - sprite[0].length / 2) * pixel;
+  const top = Math.round(y / pixel - sprite.length / 2) * pixel;
+  sprite.forEach((row, rowIndex) => {
+    for (let column = 0; column < row.length; column++) {
+      if (row[column] === '.') continue;
+      ctx.fillStyle = row[column] === '1' ? color : accent;
+      ctx.fillRect(left + column * pixel, top + rowIndex * pixel, pixel, pixel);
+    }
+  });
 }
 
 function drawEnemy(enemy) {
-  ctx.save();
-  ctx.translate(enemy.x, enemy.y);
-  if (enemy.dive !== null) ctx.rotate(Math.sin(enemy.dive * Math.PI * 2) * .45);
-  const color = palette[enemy.row];
-  ctx.shadowColor = color;
-  ctx.shadowBlur = 9;
-  polygon([[-16, -8], [-7, -4], [0, -12], [7, -4], [16, -8], [12, 6], [0, 13], [-12, 6]], color);
-  ctx.shadowBlur = 0;
-  polygon([[-9, 0], [0, -6], [9, 0], [0, 7]], '#16112c');
-  if (enemy.hp > 1) polygon([[0, -4], [4, 0], [0, 4], [-4, 0]], '#fff1fb');
-  ctx.restore();
+  drawSprite(enemySprites[enemy.row], enemy.x, enemy.y, palette[enemy.row],
+    enemy.hp > 1 ? '#fff3fb' : '#17162b');
 }
 
 function drawShip() {
   if (ship.shield && Math.floor(ship.shield * 12) % 2) return;
-  ctx.save();
-  ctx.translate(ship.x, ship.y);
-  ctx.shadowColor = '#62fff0';
-  ctx.shadowBlur = 13;
-  polygon([[-5, 8], [0, 17 + Math.sin(scenery * 40) * 5], [5, 8]], '#a396ff');
-  polygon([[0, -20], [17, 12], [5, 8], [0, 12], [-5, 8], [-17, 12]], '#77f5e6');
-  ctx.shadowBlur = 0;
-  polygon([[0, -13], [5, 3], [0, 7], [-5, 3]], '#224060');
-  ctx.restore();
+  ctx.fillStyle = '#ffb35c';
+  ctx.fillRect(Math.round(ship.x / 4) * 4 - 2, ship.y + 16, 4, 4 + 4 * (Math.floor(scenery * 16) % 2));
+  drawSprite(shipSprite, ship.x, ship.y, '#9affc2', '#2b6a78');
 }
 
-const background = ctx.createRadialGradient(290, 180, 0, 290, 180, 490);
-background.addColorStop(0, '#241744');
-background.addColorStop(1, '#080919');
-
 function draw(dt) {
-  ctx.fillStyle = background;
+  ctx.fillStyle = '#080b18';
   ctx.fillRect(0, 0, width, height);
   for (const star of stars) {
     ctx.globalAlpha = .25 + star.depth * .65;
     ctx.fillStyle = star.depth > .7 ? '#b7adff' : '#a0b6e1';
     const y = (star.y + scenery * (16 + star.depth * 55)) % height;
-    ctx.fillRect(star.x, y, 1 + star.depth, 1 + star.depth * 2);
+    const size = star.depth > .7 ? 3 : 2;
+    ctx.fillRect(Math.round(star.x), Math.round(y), size, size);
   }
   ctx.globalAlpha = 1;
   if (mode === 'ready') {
@@ -258,12 +274,8 @@ function draw(dt) {
   if (lives) drawShip();
   ctx.fillStyle = '#adfff5';
   for (const laser of lasers) ctx.fillRect(laser.x - 2, laser.y - 8, 4, 15);
-  for (const shot of plasma) {
-    ctx.fillStyle = '#ff87b2';
-    ctx.beginPath();
-    ctx.arc(shot.x, shot.y, 4, 0, Math.PI * 2);
-    ctx.fill();
-  }
+  ctx.fillStyle = '#ff87b2';
+  for (const shot of plasma) ctx.fillRect(Math.round(shot.x) - 3, Math.round(shot.y) - 4, 6, 8);
   for (const spark of sparks) {
     spark.x += spark.vx * dt;
     spark.y += spark.vy * dt;
